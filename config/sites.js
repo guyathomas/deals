@@ -36,6 +36,24 @@ const sites = [
     // couple of rounds mid-list, so wait longer before calling it done.
     pagination: { strategy: 'scroll', stableRounds: 4 },
   }),
+  // Banana Republic Factory runs on the same Gap storefront as Banana Republic,
+  // so the tile selectors match. Men's clearance, unfiltered by size.
+  defineSite({
+    key: 'banana-republic-factory',
+    name: 'Banana Republic Factory',
+    url: 'https://bananarepublicfactory.gapfactory.com/browse/men/clearance?cid=1045495',
+    selectors: {
+      product: '.plp_product-card',
+      name: '.plp_product-card-name',
+      originalPrice: '.fds__core-web-original-price',
+      salePrice: '.fds__core-web-price-small',
+      url: 'a[href*="/product"]',
+      image: 'img',
+    },
+    waitFor: '.plp_product-card',
+    timeout: 60000,
+    pagination: { strategy: 'scroll', stableRounds: 4 },
+  }),
   defineSite({
     key: 'abercrombie',
     name: 'Abercrombie & Fitch',
