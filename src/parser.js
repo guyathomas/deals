@@ -10,6 +10,11 @@ function calculateDiscount(originalPrice, salePrice) {
   return Math.round(((originalPrice - salePrice) / originalPrice) * 100);
 }
 
+function parsePercentOff(str) {
+  const match = str?.match(/(\d+)\s*%\s*off/i);
+  return match ? Number(match[1]) : null;
+}
+
 function resolveUrl(href, baseUrl) {
   if (!href) return null;
   try {
@@ -55,12 +60,15 @@ async function extractProducts(page, siteConfig) {
       const origEl = el.querySelector(selectors.originalPrice);
       const saleEl = el.querySelector(selectors.salePrice);
 
+      const discountEl = selectors.discount ? el.querySelector(selectors.discount) : null;
+
       products.push({
         name,
         url: href,
         imageUrl: imgSrc,
         originalPriceText: origEl ? origEl.textContent.trim() : null,
         salePriceText: saleEl ? saleEl.textContent.trim() : null,
+        discountText: discountEl ? discountEl.textContent.trim() : null,
       });
     }
 
@@ -117,7 +125,9 @@ function normalizeProducts(rawProducts, baseUrl) {
   return rawProducts.map((p) => {
     const originalPrice = parsePriceString(p.originalPriceText);
     const salePrice = parsePriceString(p.salePriceText);
-    const discountPct = calculateDiscount(originalPrice, salePrice);
+    // A tile that shows only a "40% Off" badge still has a known discount.
+    const discountPct =
+      calculateDiscount(originalPrice, salePrice) ?? parsePercentOff(p.discountText);
 
     return {
       name: p.name,

@@ -135,3 +135,28 @@ describe('fillMissingImages', () => {
     assert.strictEqual(fillMissingImages(raw, [{ url: '/shop/z', image: 'https://img/z.jpg' }], base)[0].imageUrl, null);
   });
 });
+
+describe('normalizeProducts discount badge', () => {
+  const normalize = (fields) =>
+    normalizeProducts([{ name: 'x', url: '/p', ...fields }], 'https://example.com')[0];
+
+  it('takes the badge percentage when there is no original price', () => {
+    const p = normalize({ salePriceText: '$105.00', discountText: '40% Off' });
+    assert.strictEqual(p.originalPrice, null);
+    assert.strictEqual(p.discountPct, 40);
+  });
+
+  it('prefers the percentage computed from both prices', () => {
+    const p = normalize({
+      originalPriceText: '$100',
+      salePriceText: '$75',
+      discountText: '40% Off',
+    });
+    assert.strictEqual(p.discountPct, 25);
+  });
+
+  it('ignores text that is not a percent-off badge', () => {
+    assert.strictEqual(normalize({ salePriceText: '$105', discountText: '$105.00' }).discountPct, null);
+    assert.strictEqual(normalize({ salePriceText: '$105', discountText: 'New' }).discountPct, null);
+  });
+});

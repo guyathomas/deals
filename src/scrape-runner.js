@@ -3,7 +3,7 @@ const { saveSnapshot, getPreviousSnapshot, saveChanges, getSiteParams } = requir
 const { extractProducts, normalizeProducts } = require('./parser');
 const { diffSnapshots } = require('./differ');
 const { scrapeSite } = require('./scraper');
-const { buildEffectiveUrl } = require('./url-utils');
+const { applyCustomParams } = require('./url-utils');
 
 // Snapshot, diff against the previous run, and save — the part that is
 // identical whether `products` came from Playwright or from an agent-
@@ -76,8 +76,7 @@ async function runScrape(db, { siteKey } = {}) {
 
   for (const site of targetSites) {
     const customParams = getSiteParams(db, site.key);
-    const effectiveUrl = customParams ? buildEffectiveUrl(site.url, customParams) : site.url;
-    const effectiveSite = effectiveUrl !== site.url ? { ...site, url: effectiveUrl } : site;
+    const effectiveSite = applyCustomParams(site, customParams);
 
     if (customParams) {
       console.log(`\n[${site.key}] ${site.name} (custom params: ${customParams})`);
