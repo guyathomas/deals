@@ -24,6 +24,7 @@ function extractFromFixture(fixture, siteKey) {
       imageUrl: img.attr('src') || img.attr('data-src') || null,
       originalPriceText: text(el, selectors.originalPrice),
       salePriceText: text(el, selectors.salePrice),
+      discountText: selectors.discount ? text(el, selectors.discount) : null,
     };
   });
   return normalizeProducts(raw, site.url);
@@ -94,5 +95,34 @@ describe('site selectors against live-markup fixtures', () => {
       'https://www.industrie.com.au/collections/sale/products/mls42380ss-taupe-aqua',
     );
     assert.match(products[0].imageUrl, /^https:\/\/cdn\.shopify\.com\/.*MLS42380SS-TAUPEAQUA-01/);
+  });
+
+  it('rapha: strike price tiles and badge-only tiles', () => {
+    const products = extractFromFixture('rapha.html', 'rapha');
+    assert.deepStrictEqual(
+      products.map((p) => [p.name, p.originalPrice, p.salePrice, p.discountPct]),
+      [
+        ["Men's Core Jersey", 110, 82, 25],
+        ["Men's Pro Team Training Jersey III", null, 105, 40],
+      ],
+    );
+    assert.strictEqual(
+      products[0].url,
+      'https://www.rapha.cc/us/en/product/mens-core-jersey/COR05XXFEW',
+    );
+    assert.match(products[0].imageUrl, /^https:\/\/media\.rapha\.cc\//);
+  });
+
+  it('rapha: covers both sale listings, filtered to men and size L', () => {
+    const { url, extraUrls } = sites.find((s) => s.key === 'rapha');
+    const listings = [url, ...extraUrls].map((u) => new URL(u));
+    assert.deepStrictEqual(
+      listings.map((u) => u.pathname),
+      ['/us/en/shop/black-friday', '/us/en/shop/archive'],
+    );
+    for (const u of listings) {
+      assert.strictEqual(u.searchParams.get('sizes'), 'Large');
+      assert.strictEqual(u.searchParams.get('gender'), 'Unisex,Mens');
+    }
   });
 });

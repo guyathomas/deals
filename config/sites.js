@@ -365,6 +365,30 @@ const sites = [
     timeout: 60000,
     pagination: { strategy: 'query', param: 'page', start: 1, step: 1 },
   }),
+  // Rapha runs two sale listings (Black Friday and the past-season Archive),
+  // combined into this one entry; both take the same gender/size filters and
+  // page by ?page=N. Class names are hashed per build, so selectors are
+  // structural: the price span follows the title link. Some tiles show only
+  // the current price, with the discount in a "40% Off" badge.
+  defineSite({
+    key: 'rapha',
+    name: 'Rapha',
+    url: 'https://www.rapha.cc/us/en/shop/black-friday?gender=Unisex%2CMens&sizes=Large',
+    extraUrls: [
+      'https://www.rapha.cc/us/en/shop/archive?gender=Unisex%2CMens&sizes=Large',
+    ],
+    selectors: {
+      product: '[data-track="product-card"]',
+      name: 'h2',
+      originalPrice: 'a + span > span:nth-child(2)',
+      salePrice: 'a + span > span:first-child',
+      discount: 'div:first-child > div:first-child > span',
+      url: 'a[href*="/product/"]',
+      image: 'img',
+    },
+    timeout: 60000,
+    pagination: { strategy: 'query', param: 'page', start: 1, step: 1 },
+  }),
   // ── Arsh ──────────────────────────────────────────────────────────────
   // Sizes: tops XS/S, bottoms 2–4, shoes 8.5–9. Where a store takes size
   // filters in the URL they're baked in below; where it doesn't (Zara), the
@@ -481,7 +505,9 @@ const sites = [
       image: 'img',
     },
     timeout: 60000,
-    pagination: { strategy: 'scroll' },
+    // A big sale runs past the default 40-round cap (24 tiles a round), and the
+    // grid sometimes stalls for a few rounds mid-list.
+    pagination: { strategy: 'scroll', stableRounds: 5, maxPages: 120 },
   }),
 ];
 
