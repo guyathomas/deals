@@ -20,10 +20,22 @@ function buildEffectiveUrl(baseUrl, customParams) {
   return parsed.toString();
 }
 
+// A site's custom params apply to all of its listing URLs, not just the main one.
+function applyCustomParams(site, customParams) {
+  if (!customParams) return site;
+  const apply = (url) => buildEffectiveUrl(url, customParams);
+  return { ...site, url: apply(site.url), extraUrls: (site.extraUrls || []).map(apply) };
+}
+
 function extractDefaultParams(url) {
   const parsed = new URL(url);
   if (parsed.hash) return parsed.hash;
   return parsed.search || '';
 }
 
-module.exports = { validateParams, buildEffectiveUrl, extractDefaultParams };
+module.exports = {
+  validateParams,
+  buildEffectiveUrl,
+  applyCustomParams,
+  extractDefaultParams,
+};

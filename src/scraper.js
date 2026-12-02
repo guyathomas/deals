@@ -22,7 +22,11 @@ function sleep(ms) {
 }
 
 // Build hostname allowlist from configured sites
-const ALLOWED_HOSTS = new Set(sites.map((s) => new URL(s.url).hostname));
+const listingUrls = (site) => [site.url, ...(site.extraUrls || [])];
+
+const ALLOWED_HOSTS = new Set(
+  sites.flatMap(listingUrls).map((url) => new URL(url).hostname),
+);
 
 function validateNavigationUrl(url) {
   let parsed;
@@ -238,6 +242,28 @@ async function accumulatePages(fetchPage, opts = {}) {
   return [...seen.values()];
 }
 
+// Scrape each of a site's listing URLs and merge them into one product list;
+// a product on several listings keeps its first appearance. `scrapeListing`
+// is injected, so this stays unit-testable.
+async function accumulateListings(siteConfig, scrapeListing) {
+  const seen = new Map();
+
+  for (const url of listingUrls(siteConfig)) {
+    // One listing dropping out would diff as a wall of "removed" products,
+    // so every listing has to return something.
+    const products = requireProducts(
+      await scrapeListing({ ...siteConfig, url }),
+      `${siteConfig.key} (${url})`,
+    );
+    for (const product of products) {
+      const key = dedupeKey(product);
+      if (!seen.has(key)) seen.set(key, product);
+    }
+  }
+
+  return [...seen.values()];
+}
+
 // Build a listing URL for query-param page N (offset or page-number).
 function buildPageUrl(baseUrl, { param, start = 1, step = 1 }, pageIndex) {
   const url = new URL(baseUrl);
@@ -266,6 +292,33 @@ async function loadAllByQuery(page, siteConfig, { extractProducts, normalizeProd
     console.log(`    query page ${pageIndex + 1}: ${raw.length} products (${url})`);
     return normalizeProducts(raw, url);
   }, pagination);
+}
+
+// Load one listing URL and extract everything its pagination reveals.
+async function scrapeListing(page, siteConfig, parser) {
+  if (siteConfig.pagination?.strategy === 'query') {
+    return loadAllByQuery(page, siteConfig, parser);
+  }
+
+  validateNavigationUrl(siteConfig.url);
+  await page.goto(siteConfig.url, {
+    waitUntil: 'domcontentloaded',
+    timeout: PAGE_TIMEOUT,
+  });
+
+  // Give JS time to render dynamic content
+  await sleep(5000);
+
+  if (siteConfig.waitFor) {
+    await page.waitForSelector(siteConfig.waitFor, {
+      timeout: 5000,
+    });
+  }
+
+  await loadAllInPage(page, siteConfig);
+
+  const rawProducts = await parser.extractProducts(page, siteConfig);
+  return parser.normalizeProducts(rawProducts, siteConfig.url);
 }
 
 async function launchBrowser() {
@@ -316,34 +369,12 @@ async function scrapeSite(siteConfig, { extractProducts, normalizeProducts }) {
       try {
         const page = await createStealthPage(browser);
 
-        validateNavigationUrl(siteConfig.url);
-
-        let products;
-        if (siteConfig.pagination?.strategy === 'query') {
-          products = await loadAllByQuery(page, siteConfig, { extractProducts, normalizeProducts });
-        } else {
-          await page.goto(siteConfig.url, {
-            waitUntil: 'domcontentloaded',
-            timeout: PAGE_TIMEOUT,
-          });
-
-          // Give JS time to render dynamic content
-          await sleep(5000);
-
-          if (siteConfig.waitFor) {
-            await page.waitForSelector(siteConfig.waitFor, {
-              timeout: 5000,
-            });
-          }
-
-          await loadAllInPage(page, siteConfig);
-
-          const rawProducts = await extractProducts(page, siteConfig);
-          products = normalizeProducts(rawProducts, siteConfig.url);
-        }
+        const products = await accumulateListings(siteConfig, (listing) =>
+          scrapeListing(page, listing, { extractProducts, normalizeProducts }),
+        );
 
         console.log(`  ${siteConfig.key}: ${products.length} products found`);
-        return requireProducts(products, siteConfig.key);
+        return products;
       } catch (err) {
         lastError = err;
         console.error(`  ${siteConfig.key} attempt ${attempt}: ${err.message}`);
@@ -364,6 +395,7 @@ module.exports = {
   ALLOWED_HOSTS,
   loadUntilStable,
   accumulatePages,
+  accumulateListings,
   buildPageUrl,
   scrollOffsets,
   rewindFrom,

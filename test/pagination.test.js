@@ -1,6 +1,11 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert');
-const { loadUntilStable, accumulatePages, buildPageUrl } = require('../src/scraper');
+const {
+  loadUntilStable,
+  accumulatePages,
+  buildPageUrl,
+  accumulateListings,
+} = require('../src/scraper');
 
 // Mock page whose product count follows a scripted sequence.
 // `$$eval` reads the current index; `step` advances it.
@@ -118,6 +123,41 @@ describe('buildPageUrl', () => {
     assert.strictEqual(
       buildPageUrl('https://example.com/sale?filter_Pant%20Waist=33', { param: 'page' }, 0),
       'https://example.com/sale?filter_Pant%20Waist=33&page=1',
+    );
+  });
+});
+
+describe('accumulateListings', () => {
+  const p = (url, from) => ({ url, name: url, from });
+
+  it('scrapes the main url and extraUrls, first listing winning duplicates', async () => {
+    const listings = { 'main': [p('a', 1), p('b', 1)], 'extra': [p('b', 2), p('c', 2)] };
+    const result = await accumulateListings(
+      { key: 'x', url: 'main', extraUrls: ['extra'] },
+      async (site) => listings[site.url],
+    );
+    assert.deepStrictEqual(
+      result.map((x) => [x.url, x.from]),
+      [['a', 1], ['b', 1], ['c', 2]],
+    );
+  });
+
+  it('scrapes just the main url when there are no extras', async () => {
+    const result = await accumulateListings(
+      { key: 'x', url: 'main' },
+      async () => [p('a', 1)],
+    );
+    assert.deepStrictEqual(result.map((x) => x.url), ['a']);
+  });
+
+  // A listing silently dropping out would diff as a wall of "removed".
+  it('throws when any listing comes back empty', async () => {
+    await assert.rejects(
+      accumulateListings(
+        { key: 'x', url: 'main', extraUrls: ['extra'] },
+        async (site) => (site.url === 'main' ? [p('a', 1)] : []),
+      ),
+      /x \(extra\): 0 products/,
     );
   });
 });
