@@ -121,10 +121,17 @@ function fillMissingImages(rawProducts, imageHints, baseUrl) {
   });
 }
 
-function normalizeProducts(rawProducts, baseUrl) {
+// `extraDiscountPct` is a sitewide code/promo taken off the shown sale price
+// (e.g. Todd Snyder's "Extra 30% off with code EXTRA30"); the stored sale price
+// and discount are the effective post-promo ones. Items with no sale price are
+// left alone — the promo applies to sale items only.
+function normalizeProducts(rawProducts, baseUrl, { extraDiscountPct = 0 } = {}) {
   return rawProducts.map((p) => {
     const originalPrice = parsePriceString(p.originalPriceText);
-    const salePrice = parsePriceString(p.salePriceText);
+    let salePrice = parsePriceString(p.salePriceText);
+    if (extraDiscountPct > 0 && salePrice != null && originalPrice != null && salePrice < originalPrice) {
+      salePrice = Math.round(salePrice * (1 - extraDiscountPct / 100) * 100) / 100;
+    }
     // A tile that shows only a "40% Off" badge still has a known discount.
     const discountPct =
       calculateDiscount(originalPrice, salePrice) ?? parsePercentOff(p.discountText);
