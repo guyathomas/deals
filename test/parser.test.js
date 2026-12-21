@@ -160,3 +160,19 @@ describe('normalizeProducts discount badge', () => {
     assert.strictEqual(normalize({ salePriceText: '$105', discountText: 'New' }).discountPct, null);
   });
 });
+
+describe('normalizeProducts extraDiscountPct', () => {
+  const raw = [
+    { name: 'A', url: '/a', originalPriceText: '$198', salePriceText: '$159' },
+    { name: 'B', url: '/b', originalPriceText: '$100', salePriceText: '$100' },
+  ];
+  it('applies the extra promo to sale items only', () => {
+    const [a, b] = normalizeProducts(raw, 'https://x.com', { extraDiscountPct: 30 });
+    assert.strictEqual(a.salePrice, 111.3);
+    assert.strictEqual(a.discountPct, calculateDiscount(198, 111.3));
+    assert.strictEqual(b.salePrice, 100);
+  });
+  it('is a no-op by default', () => {
+    assert.strictEqual(normalizeProducts(raw, 'https://x.com')[0].salePrice, 159);
+  });
+});

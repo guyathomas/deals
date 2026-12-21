@@ -290,7 +290,7 @@ async function loadAllByQuery(page, siteConfig, { extractProducts, normalizeProd
     await scrollThroughViewport(page);
     const raw = await extractProducts(page, siteConfig);
     console.log(`    query page ${pageIndex + 1}: ${raw.length} products (${url})`);
-    return normalizeProducts(raw, url);
+    return normalizeProducts(raw, url, siteConfig);
   }, pagination);
 }
 
@@ -318,7 +318,7 @@ async function scrapeListing(page, siteConfig, parser) {
   await loadAllInPage(page, siteConfig);
 
   const rawProducts = await parser.extractProducts(page, siteConfig);
-  return parser.normalizeProducts(rawProducts, siteConfig.url);
+  return parser.normalizeProducts(rawProducts, siteConfig.url, siteConfig);
 }
 
 async function launchBrowser() {

@@ -95,6 +95,11 @@ const sites = [
       image: 'img.ts-plp-card__image--primary',
     },
     loadMore: '.ss-pagination__view-more',
+    // Banner: "Extra 30% off with code EXTRA30" on sale items (checked
+    // 2026-12-21). Folded into the stored sale price; set to 0 when it ends.
+    // The site says some PDPs are "excluded from promotions"; the grid doesn't
+    // mark them, so those are shown 30% too low.
+    extraDiscountPct: 30,
   }),
   // Bonobos is a Shopify storefront: filters are ?filter_<Facet Name>=<value>
   // query params and the grid pages by ?page=N (up to 100 tiles each). The

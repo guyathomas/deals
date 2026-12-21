@@ -118,7 +118,7 @@ function recordImport(db, siteKey, rawProducts) {
   }
 
   console.log(`Importing ${rawProducts.length} product(s) for [${site.key}] ${site.name}`);
-  const products = normalizeProducts(rawProducts, site.url);
+  const products = normalizeProducts(rawProducts, site.url, site);
   return recordProducts(db, site.key, products);
 }
 
