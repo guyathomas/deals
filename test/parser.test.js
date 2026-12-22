@@ -160,3 +160,21 @@ describe('normalizeProducts discount badge', () => {
     assert.strictEqual(normalize({ salePriceText: '$105', discountText: 'New' }).discountPct, null);
   });
 });
+
+describe('applyExtraDiscount', () => {
+  const { applyExtraDiscount } = require('../src/parser');
+  const coat = { name: 'Flannel Sport Coat', originalPrice: 698, salePrice: 344, discountPct: 51 };
+  const collab = { name: 'Sperry x Todd Snyder Sneaker', originalPrice: 120, salePrice: 74, discountPct: 38 };
+
+  it('takes the extra percent off the sale price and recomputes the discount', () => {
+    const [p] = applyExtraDiscount([coat], { pct: 30 });
+    assert.equal(p.salePrice, 240.8);
+    assert.equal(p.discountPct, 66);
+  });
+
+  it('leaves excluded items, unpriced items and unconfigured sites alone', () => {
+    const unpriced = { name: 'Cap', originalPrice: null, salePrice: null, discountPct: 40 };
+    assert.deepEqual(applyExtraDiscount([collab, unpriced], { pct: 30, exclude: / x /i }), [collab, unpriced]);
+    assert.deepEqual(applyExtraDiscount([coat], undefined), [coat]);
+  });
+});

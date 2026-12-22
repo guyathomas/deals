@@ -82,6 +82,10 @@ const sites = [
   // Todd Snyder's grid is rendered by its search provider: size filters live in
   // the hash as one /filter.size=<value> segment per size (values URL-encoded),
   // and the grid pages 72 at a time behind a "View 72 more" button.
+  //
+  // extraDiscount is a checkout code on top of the listed sale price (checked
+  // 2026-12-21). Third-party and collab items are excluded. No end date was
+  // published, so remove it once the promo is over.
   defineSite({
     key: 'todd-snyder',
     name: 'Todd Snyder',
@@ -95,6 +99,11 @@ const sites = [
       image: 'img.ts-plp-card__image--primary',
     },
     loadMore: '.ss-pagination__view-more',
+    extraDiscount: {
+      pct: 30,
+      code: 'EXTRA30',
+      exclude: / x |\+| & |New Balance|Asics|Sperry|Sanders|Jacques Solovi|Baudoin|CQP|Armando Cabral|Guanábana/i,
+    },
   }),
   // Bonobos is a Shopify storefront: filters are ?filter_<Facet Name>=<value>
   // query params and the grid pages by ?page=N (up to 100 tiles each). The

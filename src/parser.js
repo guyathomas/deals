@@ -140,7 +140,20 @@ function normalizeProducts(rawProducts, baseUrl) {
   });
 }
 
+// Take a checkout-code discount off the listed sale price, so the stored price
+// is what you actually pay. `exclude` matches the names the code skips.
+function applyExtraDiscount(products, extraDiscount) {
+  if (!extraDiscount) return products;
+  const { pct, exclude } = extraDiscount;
+  return products.map((p) => {
+    if (p.salePrice == null || exclude?.test(p.name)) return p;
+    const salePrice = Math.round(p.salePrice * (100 - pct)) / 100;
+    return { ...p, salePrice, discountPct: calculateDiscount(p.originalPrice, salePrice) };
+  });
+}
+
 module.exports = {
+  applyExtraDiscount,
   parsePriceString,
   calculateDiscount,
   normalizeUrl,

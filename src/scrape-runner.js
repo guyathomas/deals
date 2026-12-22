@@ -1,6 +1,6 @@
 const { sites } = require('../config/sites');
 const { saveSnapshot, getPreviousSnapshot, saveChanges, getSiteParams } = require('./db');
-const { extractProducts, normalizeProducts } = require('./parser');
+const { extractProducts, normalizeProducts, applyExtraDiscount } = require('./parser');
 const { diffSnapshots } = require('./differ');
 const { scrapeSite } = require('./scraper');
 const { applyCustomParams } = require('./url-utils');
@@ -86,7 +86,7 @@ async function runScrape(db, { siteKey } = {}) {
 
     try {
       const products = await scrapeSite(effectiveSite, { extractProducts, normalizeProducts });
-      results.push(recordProducts(db, site.key, products));
+      results.push(recordProducts(db, site.key, applyExtraDiscount(products, site.extraDiscount)));
     } catch (err) {
       console.error(`  FAILED: ${err.message}`);
       results.push({ site: site.key, error: err.message });
@@ -118,7 +118,7 @@ function recordImport(db, siteKey, rawProducts) {
   }
 
   console.log(`Importing ${rawProducts.length} product(s) for [${site.key}] ${site.name}`);
-  const products = normalizeProducts(rawProducts, site.url);
+  const products = applyExtraDiscount(normalizeProducts(rawProducts, site.url), site.extraDiscount);
   return recordProducts(db, site.key, products);
 }
 
